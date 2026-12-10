@@ -262,7 +262,7 @@ func (t TerraformCliProviderSchemaRetriever) loadProviderSchemaBatch(state *prov
 
 func (t TerraformCliProviderSchemaRetriever) retrieveProviderSchemas(runner providerSchemaRunner, requests []providerSchemaRequest) (*tfjson.ProviderSchemas, error) {
 	if t.workingDir == "" {
-		return nil, errors.New("Terraform module directory is required to read provider schemas; initialize the module first")
+		return nil, errors.New("terraform module directory is required to read provider schemas; initialize the module first")
 	}
 	schema, err := runner.ProviderSchemas(t.context(), t.workingDir, requests)
 	if err != nil {
