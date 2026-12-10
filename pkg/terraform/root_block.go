@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/hashicorp/hcl/v2/hclwrite"
 	"github.com/zclconf/go-cty/cty"
@@ -31,7 +31,7 @@ var RootBlockReflectionInformation = func(v map[string]cty.Value, b *RootBlock) 
 			"git_hash": cty.StringVal(b.module.GitHash),
 		})
 	}
-	labels := golden.ToCtyValue(b.Labels)
+	labels := hclengine.ToCtyValue(b.Labels)
 	v["mptf"] = cty.ObjectVal(map[string]cty.Value{
 		"block_address":     cty.StringVal(b.Address),
 		"terraform_address": cty.StringVal(blockAddressToRef(b.Address)),

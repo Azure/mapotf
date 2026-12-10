@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg"
 	filesystem "github.com/Azure/mapotf/pkg/fs"
 	"github.com/Azure/mapotf/pkg/terraform"
@@ -85,7 +85,7 @@ resource "fake_resource" that {
 
 			// Use the config to create a ResourceData object
 			data := &pkg.ResourceData{
-				BaseBlock:    golden.NewBaseBlock(cfg, nil),
+				BaseBlock:    hclengine.NewBaseBlock(cfg, nil),
 				ResourceType: "fake_resource",
 				UseCount:     c.useCount,
 				UseForEach:   c.useForEach,
@@ -94,7 +94,7 @@ resource "fake_resource" that {
 			err = data.ExecuteDuringPlan()
 			require.NoError(t, err)
 
-			result := golden.Value(data)
+			result := hclengine.Value(data)
 
 			expected := map[string]cty.Value{
 				"resource_type": cty.StringVal("fake_resource"),
@@ -121,7 +121,7 @@ func TestResourceData_CustomizedToStringShouldContainsAllFields(t *testing.T) {
 	require.NoError(t, err)
 
 	data := &pkg.ResourceData{
-		BaseBlock:    golden.NewBaseBlock(cfg, nil),
+		BaseBlock:    hclengine.NewBaseBlock(cfg, nil),
 		ResourceType: "fake_resource",
 		UseCount:     false,
 		UseForEach:   false,
@@ -164,7 +164,7 @@ resource "azurerm_public_ip" "pip" {
 	require.NoError(t, err)
 
 	data := &pkg.ResourceData{
-		BaseBlock: golden.NewBaseBlock(cfg, nil),
+		BaseBlock: hclengine.NewBaseBlock(cfg, nil),
 	}
 
 	err = data.ExecuteDuringPlan()

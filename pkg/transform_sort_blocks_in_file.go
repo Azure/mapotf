@@ -3,7 +3,7 @@ package pkg
 import (
 	"fmt"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/hashicorp/hcl/v2/hclwrite"
 )
 
@@ -27,7 +27,7 @@ var _ Transform = &SortBlocksInFileTransform{}
 //     resolves to an empty collection — for example `examples/*` directories
 //     that have no `variables.tf`.
 type SortBlocksInFileTransform struct {
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 	*BaseTransform
 	FileName     string   `hcl:"file_name"`
 	DesiredOrder []string `hcl:"desired_order" validate:"unique,dive,min=1"`

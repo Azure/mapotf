@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg"
 	filesystem "github.com/Azure/mapotf/pkg/fs"
 	"github.com/Azure/mapotf/pkg/terraform"
@@ -174,14 +174,14 @@ resource "fake_resource" this {
 			require.Falsef(t, diag.HasErrors(), diag.Error())
 			writeFile, diag := hclwrite.ParseConfig([]byte(c.cfg), "test.hcl", hcl.InitialPos)
 			require.Falsef(t, diag.HasErrors(), diag.Error())
-			hclBlock := golden.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
+			hclBlock := hclengine.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
 			cfg, err := pkg.NewMetaProgrammingTFConfig(&pkg.TerraformModuleRef{
 				Dir:    ".",
 				AbsDir: "/",
 			}, nil, nil, nil, context.TODO())
 			require.NoError(t, err)
 			sut := &pkg.UpdateInPlaceTransform{
-				BaseBlock: golden.NewBaseBlock(cfg, hclBlock),
+				BaseBlock: hclengine.NewBaseBlock(cfg, hclBlock),
 			}
 			err = sut.Decode(hclBlock, &hcl.EvalContext{
 				Variables: map[string]cty.Value{},
@@ -530,11 +530,11 @@ resource "fake_resource" this {
 			require.Falsef(t, diag.HasErrors(), diag.Error())
 			writeFile, diag := hclwrite.ParseConfig([]byte(c.cfg), "test.hcl", hcl.InitialPos)
 			require.Falsef(t, diag.HasErrors(), diag.Error())
-			hclBlock := golden.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
+			hclBlock := hclengine.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
 			cfg, err := pkg.NewMetaProgrammingTFConfig(&pkg.TerraformModuleRef{
 				Dir:    "/",
 				AbsDir: "/",
-			}, nil, []*golden.HclBlock{hclBlock}, nil, context.TODO())
+			}, nil, []*hclengine.HclBlock{hclBlock}, nil, context.TODO())
 			require.NoError(t, err)
 			plan, err := pkg.RunMetaProgrammingTFPlan(cfg)
 			require.NoError(t, err)
@@ -548,14 +548,14 @@ resource "fake_resource" this {
 	}
 }
 
-func newHclBlocks(t *testing.T, code string) []*golden.HclBlock {
+func newHclBlocks(t *testing.T, code string) []*hclengine.HclBlock {
 	readFile, diag := hclsyntax.ParseConfig([]byte(code), "test.hcl", hcl.InitialPos)
 	require.Falsef(t, diag.HasErrors(), diag.Error())
 	writeFile, diag := hclwrite.ParseConfig([]byte(code), "test.hcl", hcl.InitialPos)
 	require.Falsef(t, diag.HasErrors(), diag.Error())
-	var r []*golden.HclBlock
+	var r []*hclengine.HclBlock
 	for i, rb := range readFile.Body.(*hclsyntax.Body).Blocks {
-		r = append(r, golden.NewHclBlock(rb, writeFile.Body().Blocks()[i], nil))
+		r = append(r, hclengine.NewHclBlock(rb, writeFile.Body().Blocks()[i], nil))
 	}
 	return r
 }

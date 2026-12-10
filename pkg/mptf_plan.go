@@ -2,11 +2,11 @@ package pkg
 
 import (
 	"fmt"
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"strings"
 )
 
-var _ golden.Plan = &MetaProgrammingTFPlan{}
+var _ hclengine.Plan = &MetaProgrammingTFPlan{}
 
 func RunMetaProgrammingTFPlan(c *MetaProgrammingTFConfig) (*MetaProgrammingTFPlan, error) {
 	if err := c.RunPlan(); err != nil {
@@ -15,7 +15,7 @@ func RunMetaProgrammingTFPlan(c *MetaProgrammingTFConfig) (*MetaProgrammingTFPla
 	plan := &MetaProgrammingTFPlan{
 		c: c,
 	}
-	plan.Transforms = append(plan.Transforms, golden.Blocks[Transform](c)...)
+	plan.Transforms = append(plan.Transforms, hclengine.Blocks[Transform](c)...)
 	return plan, nil
 }
 
@@ -27,7 +27,8 @@ type MetaProgrammingTFPlan struct {
 func (m *MetaProgrammingTFPlan) String() string {
 	sb := strings.Builder{}
 	for _, t := range m.Transforms {
-		fmt.Fprintf(&sb, "%s would be apply:\n %s\n", t.Address(), golden.BlockToString(t))
+		// Transform bodies may contain resolved secrets, so plans expose addresses only.
+		fmt.Fprintf(&sb, "%s would be applied\n", t.Address())
 		sb.WriteString("\n---\n")
 	}
 	return sb.String()
@@ -39,11 +40,11 @@ func (m *MetaProgrammingTFPlan) Apply() error {
 	for _, transform := range m.Transforms {
 		addresses[transform.Address()] = struct{}{}
 	}
-	if err = golden.Traverse[Transform](m.c.BaseConfig, func(b Transform) error {
+	if err = hclengine.Traverse[Transform](m.c.BaseConfig, func(b Transform) error {
 		if _, ok := addresses[b.Address()]; !ok {
 			return nil
 		}
-		if err := golden.Decode(b); err != nil {
+		if err := hclengine.Decode(b); err != nil {
 			return fmt.Errorf("%s(%s) decode error: %+v", b.Address(), b.HclBlock().Range().String(), err)
 		}
 		return nil
@@ -55,7 +56,7 @@ func (m *MetaProgrammingTFPlan) Apply() error {
 		return err
 	}
 
-	if err = golden.Traverse[Transform](m.c.BaseConfig, func(b Transform) error {
+	if err = hclengine.Traverse[Transform](m.c.BaseConfig, func(b Transform) error {
 		if _, ok := addresses[b.Address()]; !ok {
 			return nil
 		}

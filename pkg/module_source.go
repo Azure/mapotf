@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/hashicorp/terraform-config-inspect/tfconfig"
@@ -245,19 +244,5 @@ func hasTerraformFiles(dir string) (bool, error) {
 }
 
 func (t TerraformCliModuleSourceFetcher) getTerraformPath() (string, error) {
-	var cmd *exec.Cmd
-	if t.isWindows() {
-		cmd = exec.Command("where", "terraform")
-	} else {
-		cmd = exec.Command("which", "terraform")
-	}
-	out, err := cmd.Output()
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimSpace(string(out)), nil
-}
-
-func (t TerraformCliModuleSourceFetcher) isWindows() bool {
-	return runtime.GOOS == "windows"
+	return exec.LookPath("terraform")
 }

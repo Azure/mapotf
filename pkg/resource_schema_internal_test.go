@@ -3,14 +3,13 @@ package pkg
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"sync"
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/hashicorp/hcl/v2/hclwrite"
@@ -35,13 +34,29 @@ func TestTerraformCliProviderSchemaRetriever_BatchesMultipleProviders(t *testing
 	assert.Equal(t, providerSchemaRequestKeys(requests), providerSchemaRequestKeys(runner.calls[0]))
 }
 
-func TestTerraformProviderConfig_UsesValidLocalNames(t *testing.T) {
-	config := string(terraformProviderConfig(avmProviderSchemaRequests()))
+func TestTerraformCliProviderSchemaRetriever_UsesInitializedModuleDirectory(t *testing.T) {
+	dir := t.TempDir()
+	runner := &recordingProviderSchemaRunner{}
+	retriever := newTestProviderSchemaRetriever(context.Background(), runner)
+	retriever.workingDir = dir
 
-	assert.Contains(t, config, "provider0 =")
-	assert.Contains(t, config, "provider1 =")
-	assert.Contains(t, config, "provider2 =")
-	assert.NotContains(t, config, "provider_")
+	require.NoError(t, retriever.prefetch(avmProviderSchemaRequests()))
+	require.Len(t, runner.workingDirs, 1)
+	assert.Equal(t, dir, runner.workingDirs[0])
+}
+
+func TestTerraformCliProviderSchemaRetriever_RequiresModuleDirectory(t *testing.T) {
+	runner := &recordingProviderSchemaRunner{}
+	state := newProviderSchemaRetrieverState()
+	state.runnerFactory = func(TerraformCliProviderSchemaRetriever) (providerSchemaRunner, error) {
+		return runner, nil
+	}
+	retriever := TerraformCliProviderSchemaRetriever{ctx: context.Background(), state: state}
+
+	_, err := retriever.Get("hashicorp/random", "~> 3.0")
+
+	require.ErrorContains(t, err, "initialize the module first")
+	assert.Empty(t, runner.calls)
 }
 
 func TestTerraformCliProviderSchemaRetriever_DeduplicatesEquivalentRequests(t *testing.T) {
@@ -179,6 +194,7 @@ func TestMetaProgrammingTFConfig_RunPlanPrefetchesProviderSchemas(t *testing.T) 
 
 	runner := &recordingProviderSchemaRunner{}
 	retriever := newTestProviderSchemaRetriever(context.Background(), runner)
+	retriever.workingDir = moduleDir
 	config.providerSchemaRetrieverOnce.Do(func() {
 		config.providerSchemaRetriever = retriever
 	})
@@ -186,6 +202,7 @@ func TestMetaProgrammingTFConfig_RunPlanPrefetchesProviderSchemas(t *testing.T) 
 	require.NoError(t, config.RunPlan())
 	require.Len(t, runner.calls, 1)
 	assert.Equal(t, providerSchemaRequestKeys(avmProviderSchemaRequests()), providerSchemaRequestKeys(runner.calls[0]))
+	assert.Equal(t, moduleDir, runner.workingDirs[0])
 }
 
 func BenchmarkTerraformCliProviderSchemaRetriever_ThreeProviders(b *testing.B) {
@@ -228,16 +245,14 @@ func BenchmarkTerraformCliProviderSchemaRetriever_ThreeProviders(b *testing.B) {
 }
 
 type recordingProviderSchemaRunner struct {
-	calls [][]providerSchemaRequest
-	run   func(context.Context, []providerSchemaRequest) (*tfjson.ProviderSchemas, error)
+	calls       [][]providerSchemaRequest
+	workingDirs []string
+	run         func(context.Context, []providerSchemaRequest) (*tfjson.ProviderSchemas, error)
 }
 
-func (r *recordingProviderSchemaRunner) ProviderSchemas(ctx context.Context, workingDir string) (*tfjson.ProviderSchemas, error) {
-	requests, err := readProviderSchemaRequests(filepath.Join(workingDir, "main.tf"))
-	if err != nil {
-		return nil, err
-	}
-	r.calls = append(r.calls, requests)
+func (r *recordingProviderSchemaRunner) ProviderSchemas(ctx context.Context, workingDir string, requests []providerSchemaRequest) (*tfjson.ProviderSchemas, error) {
+	r.workingDirs = append(r.workingDirs, workingDir)
+	r.calls = append(r.calls, append([]providerSchemaRequest(nil), requests...))
 	if r.run != nil {
 		return r.run(ctx, requests)
 	}
@@ -250,53 +265,10 @@ func newTestProviderSchemaRetriever(ctx context.Context, runner providerSchemaRu
 		return runner, nil
 	}
 	return TerraformCliProviderSchemaRetriever{
-		ctx:   ctx,
-		state: state,
+		ctx:        ctx,
+		workingDir: "fixture-module",
+		state:      state,
 	}
-}
-
-func readProviderSchemaRequests(path string) ([]providerSchemaRequest, error) {
-	content, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	file, diagnostics := hclsyntax.ParseConfig(content, path, hcl.InitialPos)
-	if diagnostics.HasErrors() {
-		return nil, diagnostics
-	}
-
-	var requests []providerSchemaRequest
-	for _, block := range file.Body.(*hclsyntax.Body).Blocks {
-		if block.Type != "terraform" {
-			continue
-		}
-		for _, nestedBlock := range block.Body.Blocks {
-			if nestedBlock.Type != "required_providers" {
-				continue
-			}
-			for _, attribute := range nestedBlock.Body.Attributes {
-				value, diagnostics := attribute.Expr.Value(nil)
-				if diagnostics.HasErrors() {
-					return nil, diagnostics
-				}
-				requests = append(requests, providerSchemaRequest{
-					providerSource:    value.GetAttr("source").AsString(),
-					versionConstraint: value.GetAttr("version").AsString(),
-				})
-			}
-		}
-	}
-	sort.Slice(requests, func(i, j int) bool {
-		left, right := requests[i].key(), requests[j].key()
-		if left.providerSource != right.providerSource {
-			return left.providerSource < right.providerSource
-		}
-		return left.versionConstraint < right.versionConstraint
-	})
-	if len(requests) == 0 {
-		return nil, fmt.Errorf("no required providers found in %s", path)
-	}
-	return requests, nil
 }
 
 func providerSchemasFor(requests []providerSchemaRequest) *tfjson.ProviderSchemas {
@@ -332,7 +304,7 @@ func avmProviderSchemaRequests() []providerSchemaRequest {
 	}
 }
 
-func providerSchemaHCLBlocks(t *testing.T) []*golden.HclBlock {
+func providerSchemaHCLBlocks(t *testing.T) []*hclengine.HclBlock {
 	t.Helper()
 	content := []byte(`
 data "provider_schema" "azurerm" {
@@ -354,5 +326,5 @@ data "provider_schema" "random" {
 	require.False(t, diagnostics.HasErrors(), diagnostics.Error())
 	writeFile, diagnostics := hclwrite.ParseConfig(content, "provider_schema_test.mptf.hcl", hcl.InitialPos)
 	require.False(t, diagnostics.HasErrors(), diagnostics.Error())
-	return golden.AsHclBlocks(readFile.Body.(*hclsyntax.Body).Blocks, writeFile.Body().Blocks())
+	return hclengine.AsHclBlocks(readFile.Body.(*hclsyntax.Body).Blocks, writeFile.Body().Blocks())
 }

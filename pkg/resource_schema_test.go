@@ -2,7 +2,9 @@ package pkg_test
 
 import (
 	"context"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -20,7 +22,23 @@ func TestTerraformCliProviderSchemaRetriever_retrieveLocalProviderSchema(t *test
 	if _, err := exec.LookPath("terraform"); err != nil {
 		t.Skip("Skipping test because Terraform is not available on PATH")
 	}
-	sut := pkg.NewTerraformCliProviderSchemaRetriever(context.Background())
+	moduleDir := t.TempDir()
+	config := []byte(`terraform {
+  required_providers {
+    local = {
+      source  = "hashicorp/local"
+      version = "2.5.1"
+    }
+  }
+}
+`)
+	require.NoError(t, os.WriteFile(filepath.Join(moduleDir, "main.tf"), config, 0600))
+	init := exec.CommandContext(context.Background(), "terraform", "init", "-backend=false")
+	init.Dir = moduleDir
+	output, err := init.CombinedOutput()
+	require.NoError(t, err, string(output))
+
+	sut := pkg.NewTerraformCliProviderSchemaRetrieverForDir(context.Background(), moduleDir)
 	schema, err := sut.Get("hashicorp/local", "2.5.1")
 	require.NoError(t, err)
 	assert.Contains(t, schema.ResourceSchemas, "local_file")

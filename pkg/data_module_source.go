@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/hashicorp/terraform-config-inspect/tfconfig"
 	"github.com/zclconf/go-cty/cty"
 	ctyjson "github.com/zclconf/go-cty/cty/json"
@@ -33,7 +33,7 @@ var ModuleSourceFetcherFactory = func(ctx context.Context) TerraformModuleSource
 // directory so callers normally don't need to set it.
 type ModuleSourceData struct {
 	*BaseData
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 
 	Source            string    `hcl:"source"`
 	Version           string    `hcl:"version,optional"`

@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg/terraform"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/hashicorp/hcl/v2/hclwrite"
@@ -46,7 +46,7 @@ var _ Transform = &ReorderAttributesTransform{}
 // This transform never adds, removes, or mutates attribute values — only the
 // layout changes.
 type ReorderAttributesTransform struct {
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 	*BaseTransform
 	TargetBlockAddress     string   `hcl:"target_block_address"`
 	HeadAttributes         []string `hcl:"head_attributes,optional"`

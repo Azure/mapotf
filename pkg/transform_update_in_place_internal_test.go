@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg/terraform"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
@@ -18,7 +18,7 @@ func TestUpdateInPlaceTransform_String(t *testing.T) {
 	// Initialize a UpdateInPlaceTransform instance
 	updateBlock := hclwrite.NewBlock("patch", []string{})
 	u := &UpdateInPlaceTransform{
-		BaseBlock:          golden.NewBaseBlock(nil, nil),
+		BaseBlock:          hclengine.NewBaseBlock(nil, nil),
 		TargetBlockAddress: "resource.fake_resource.this",
 		updateBlock:        updateBlock,
 	}
@@ -82,7 +82,7 @@ func TestUpdateInPlaceTransform_ObjectMergeRejectsUnknownFlag(t *testing.T) {
 	require.False(t, diag.HasErrors(), diag.Error())
 	write, diag := hclwrite.ParseConfig(source, "rule", hcl.InitialPos)
 	require.False(t, diag.HasErrors(), diag.Error())
-	block := golden.NewHclBlock(read.Body.(*hclsyntax.Body).Blocks[0], write.Body().Blocks()[0], nil)
+	block := hclengine.NewHclBlock(read.Body.(*hclsyntax.Body).Blocks[0], write.Body().Blocks()[0], nil)
 	u := new(UpdateInPlaceTransform)
 	err := u.Decode(block, &hcl.EvalContext{
 		Variables: map[string]cty.Value{
@@ -113,7 +113,7 @@ func TestUpdateInPlaceTransform_MatchNestedBlockLabelsRejectsInvalidFlag(t *test
 			require.False(t, diag.HasErrors(), diag.Error())
 			write, diag := hclwrite.ParseConfig(source, "rule", hcl.InitialPos)
 			require.False(t, diag.HasErrors(), diag.Error())
-			block := golden.NewHclBlock(read.Body.(*hclsyntax.Body).Blocks[0], write.Body().Blocks()[0], nil)
+			block := hclengine.NewHclBlock(read.Body.(*hclsyntax.Body).Blocks[0], write.Body().Blocks()[0], nil)
 			u := &UpdateInPlaceTransform{MatchNestedBlockLabels: true}
 			err := u.Decode(block, &hcl.EvalContext{
 				Variables: map[string]cty.Value{

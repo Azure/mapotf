@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/hashicorp/go-multierror"
 	tfjson "github.com/hashicorp/terraform-json"
 	"github.com/zclconf/go-cty/cty"
@@ -20,7 +20,7 @@ var SchemaRetrieverFactory = func(ctx context.Context) TerraformProviderSchemaRe
 
 type ProviderSchemaData struct {
 	*BaseData
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 
 	Source                        string    `hcl:"provider_source"`
 	Version                       string    `hcl:"provider_version"`

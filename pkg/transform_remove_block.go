@@ -2,13 +2,13 @@ package pkg
 
 import (
 	"fmt"
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 )
 
 var _ Transform = &RemoveBlockTransform{}
 
 type RemoveBlockTransform struct {
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 	*BaseTransform
 	TargetBlockAddress string `hcl:"target_block_address"`
 }

@@ -1,14 +1,16 @@
 package backup
 
 import (
-	filesystem "github.com/Azure/mapotf/pkg/fs"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
+	"os"
 	"path/filepath"
 	"testing"
 
+	filesystem "github.com/Azure/mapotf/pkg/fs"
+	"github.com/go-git/go-git/v5"
 	"github.com/prashantv/gostub"
 	"github.com/spf13/afero"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestMetaProgrammingTFPlan_OnlyTransformThatHasTargetShouldBeInThePlan(t *testing.T) {
@@ -137,4 +139,29 @@ func TestClearBackup(t *testing.T) {
 	exists, err = afero.Exists(filesystem.Fs, filepath.Join(dir, "main.tf"))
 	require.NoError(t, err)
 	assert.True(t, exists)
+}
+
+func TestResetRefusesTrackedSidecars(t *testing.T) {
+	for _, extension := range []string{BackupExtension, NewFileExtension} {
+		t.Run(extension, func(t *testing.T) {
+			dir := t.TempDir()
+			repository, err := git.PlainInit(dir, false)
+			require.NoError(t, err)
+			originalPath := filepath.Join(dir, "main.tf")
+			sidecarPath := originalPath + extension
+			require.NoError(t, os.WriteFile(originalPath, []byte("original"), 0600))
+			require.NoError(t, os.WriteFile(sidecarPath, []byte("untrusted"), 0600))
+			worktree, err := repository.Worktree()
+			require.NoError(t, err)
+			_, err = worktree.Add(filepath.Base(sidecarPath))
+			require.NoError(t, err)
+
+			err = Reset(dir)
+
+			require.ErrorContains(t, err, "refusing to process tracked mapotf sidecar")
+			content, readErr := os.ReadFile(originalPath)
+			require.NoError(t, readErr)
+			assert.Equal(t, "original", string(content))
+		})
+	}
 }

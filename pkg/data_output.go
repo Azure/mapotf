@@ -1,7 +1,7 @@
 package pkg
 
 import (
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg/terraform"
 	"github.com/ahmetb/go-linq/v3"
 	"github.com/zclconf/go-cty/cty"
@@ -12,7 +12,7 @@ var _ Data = &DataOutput{}
 
 type DataOutput struct {
 	*BaseData
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 
 	ExpectedOutputName string    `attribute:"name"`
 	Result             cty.Value `attribute:"result"`

@@ -3,7 +3,7 @@ package cmd
 import (
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/spf13/pflag"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -18,8 +18,8 @@ func TestVarFlagsWithoutEqualSign(t *testing.T) {
 
 func TestVarFlagsWithVarFile(t *testing.T) {
 	args := []string{"--mptf-var-file", "testVarFile"}
-	expected := []golden.CliFlagAssignedVariables{
-		golden.NewCliFlagAssignedVariableFile("testVarFile"),
+	expected := []hclengine.CliFlagAssignedVariables{
+		hclengine.NewCliFlagAssignedVariableFile("testVarFile"),
 	}
 
 	result, err := varFlags(args)
@@ -70,10 +70,10 @@ func TestVarFlagsPreserveLiteralCollections(t *testing.T) {
 	assert.Equal(t, []string{`C:\fixture\with,comma.mptfvars`, `C:\fixture\overrides.mptfvars`}, files)
 	assignments, err := varFlags(args)
 	require.NoError(t, err)
-	assert.Equal(t, []golden.CliFlagAssignedVariables{
-		golden.NewCliFlagAssignedVariable("new_location_modules", `["C:\\fixture\\module","C:\\fixture\\module\\modules\\child"]`),
-		golden.NewCliFlagAssignedVariable("value", `"contains, commas and = equals"`),
-		golden.NewCliFlagAssignedVariableFile(`C:\fixture\with,comma.mptfvars`),
-		golden.NewCliFlagAssignedVariableFile(`C:\fixture\overrides.mptfvars`),
+	assert.Equal(t, []hclengine.CliFlagAssignedVariables{
+		hclengine.NewCliFlagAssignedVariable("new_location_modules", `["C:\\fixture\\module","C:\\fixture\\module\\modules\\child"]`),
+		hclengine.NewCliFlagAssignedVariable("value", `"contains, commas and = equals"`),
+		hclengine.NewCliFlagAssignedVariableFile(`C:\fixture\with,comma.mptfvars`),
+		hclengine.NewCliFlagAssignedVariableFile(`C:\fixture\overrides.mptfvars`),
 	}, assignments)
 }

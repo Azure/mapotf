@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg"
 	filesystem "github.com/Azure/mapotf/pkg/fs"
 	"github.com/hashicorp/hcl/v2"
@@ -95,7 +95,7 @@ func TestNewBlockTransform_DecodeBody(t *testing.T) {
 			require.False(t, diag.HasErrors())
 			writeFile, diag := hclwrite.ParseConfig([]byte(c.code), "test.mptl.hcl", hcl.InitialPos)
 			require.False(t, diag.HasErrors())
-			hclBlock := golden.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
+			hclBlock := hclengine.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
 			sut := new(pkg.NewBlockTransform)
 			err := sut.Decode(hclBlock, &hcl.EvalContext{
 				Variables: make(map[string]cty.Value),
@@ -135,7 +135,7 @@ func TestNewBlockTransform_DecodeHybridNestedBlock(t *testing.T) {
 	require.False(t, diag.HasErrors())
 	writeFile, diag := hclwrite.ParseConfig([]byte(code), "test.mptl.hcl", hcl.InitialPos)
 	require.False(t, diag.HasErrors())
-	hclBlock := golden.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
+	hclBlock := hclengine.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
 	sut := new(pkg.NewBlockTransform)
 	ctx := &hcl.EvalContext{
 		Variables: make(map[string]cty.Value),
@@ -164,11 +164,11 @@ func TestNewBlockTransform_NewBlockWithForEach(t *testing.T) {
 	require.Falsef(t, diag.HasErrors(), diag.Error())
 	writeFile, diag := hclwrite.ParseConfig([]byte(code), "test.hcl", hcl.InitialPos)
 	require.Falsef(t, diag.HasErrors(), diag.Error())
-	hclBlock := golden.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
+	hclBlock := hclengine.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
 	cfg, err := pkg.NewMetaProgrammingTFConfig(&pkg.TerraformModuleRef{
 		Dir:    "/",
 		AbsDir: "/",
-	}, nil, []*golden.HclBlock{hclBlock}, nil, context.TODO())
+	}, nil, []*hclengine.HclBlock{hclBlock}, nil, context.TODO())
 	require.NoError(t, err)
 	plan, err := pkg.RunMetaProgrammingTFPlan(cfg)
 	require.NoError(t, err)
@@ -287,11 +287,11 @@ func TestNewBlockTransform_FormatVariableBlock(t *testing.T) {
 			require.Falsef(t, diag.HasErrors(), diag.Error())
 			writeFile, diag := hclwrite.ParseConfig([]byte(c.code), "test.hcl", hcl.InitialPos)
 			require.Falsef(t, diag.HasErrors(), diag.Error())
-			hclBlock := golden.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
+			hclBlock := hclengine.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
 			cfg, err := pkg.NewMetaProgrammingTFConfig(&pkg.TerraformModuleRef{
 				Dir:    "/",
 				AbsDir: "/",
-			}, nil, []*golden.HclBlock{hclBlock}, nil, context.TODO())
+			}, nil, []*hclengine.HclBlock{hclBlock}, nil, context.TODO())
 			require.NoError(t, err)
 			plan, err := pkg.RunMetaProgrammingTFPlan(cfg)
 			require.NoError(t, err)
@@ -318,7 +318,7 @@ func TestNewBlockTransform_DecodeTwiceShouldGotCorrectLabels(t *testing.T) {
 	require.False(t, diag.HasErrors())
 	writeFile, diag := hclwrite.ParseConfig([]byte(code), "test.mptl.hcl", hcl.InitialPos)
 	require.False(t, diag.HasErrors())
-	hclBlock := golden.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
+	hclBlock := hclengine.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
 	sut := new(pkg.NewBlockTransform)
 	ctx := &hcl.EvalContext{
 		Variables: make(map[string]cty.Value),
@@ -346,11 +346,11 @@ func TestNewBlockTransform_MalformedNewBlockShouldNotBlockSave(t *testing.T) {
 	require.Falsef(t, diag.HasErrors(), diag.Error())
 	writeFile, diag := hclwrite.ParseConfig([]byte(code), "test.hcl", hcl.InitialPos)
 	require.Falsef(t, diag.HasErrors(), diag.Error())
-	hclBlock := golden.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
+	hclBlock := hclengine.NewHclBlock(readFile.Body.(*hclsyntax.Body).Blocks[0], writeFile.Body().Blocks()[0], nil)
 	cfg, err := pkg.NewMetaProgrammingTFConfig(&pkg.TerraformModuleRef{
 		Dir:    "/",
 		AbsDir: "/",
-	}, nil, []*golden.HclBlock{hclBlock}, nil, context.TODO())
+	}, nil, []*hclengine.HclBlock{hclBlock}, nil, context.TODO())
 	require.NoError(t, err)
 	plan, err := pkg.RunMetaProgrammingTFPlan(cfg)
 	require.NoError(t, err)

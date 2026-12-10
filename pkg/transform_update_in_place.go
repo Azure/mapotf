@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg/terraform"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
@@ -15,10 +15,10 @@ import (
 )
 
 var _ Transform = &UpdateInPlaceTransform{}
-var _ golden.CustomDecode = &UpdateInPlaceTransform{}
+var _ hclengine.CustomDecode = &UpdateInPlaceTransform{}
 
 type UpdateInPlaceTransform struct {
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 	*BaseTransform
 	TargetBlockAddress     string `hcl:"target_block_address" validate:"required"`
 	DynamicBlockBody       string `hcl:"dynamic_block_body,optional"`
@@ -39,7 +39,7 @@ func (u *UpdateInPlaceTransform) Apply() error {
 	return nil
 }
 
-func (u *UpdateInPlaceTransform) Decode(block *golden.HclBlock, context *hcl.EvalContext) error {
+func (u *UpdateInPlaceTransform) Decode(block *hclengine.HclBlock, context *hcl.EvalContext) error {
 	var err error
 	u.TargetBlockAddress, err = getRequiredStringAttribute("target_block_address", block, context)
 	if err != nil {

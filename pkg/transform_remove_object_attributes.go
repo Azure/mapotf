@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/hashicorp/hcl/v2/hclwrite"
@@ -12,10 +12,10 @@ import (
 )
 
 var _ Transform = &RemoveObjectAttributesTransform{}
-var _ golden.CustomDecode = &RemoveObjectAttributesTransform{}
+var _ hclengine.CustomDecode = &RemoveObjectAttributesTransform{}
 
 type RemoveObjectAttributesTransform struct {
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 	*BaseTransform
 	TargetBlockAddress   string   `hcl:"target_block_address"`
 	AttributePath        []string `hcl:"attribute_path"`
@@ -27,7 +27,7 @@ func (r *RemoveObjectAttributesTransform) Type() string {
 	return "remove_object_attributes"
 }
 
-func (r *RemoveObjectAttributesTransform) Decode(block *golden.HclBlock, context *hcl.EvalContext) error {
+func (r *RemoveObjectAttributesTransform) Decode(block *hclengine.HclBlock, context *hcl.EvalContext) error {
 	target, ok := block.Attributes()["target_block_address"]
 	if !ok {
 		return fmt.Errorf("`target_block_address` is required")

@@ -103,10 +103,39 @@ func TestModulePathsWhenModulesJsonExists(t *testing.T) {
 	for _, ref := range refs {
 		paths = append(paths, ref.AbsDir)
 	}
-	pwd, err := os.Getwd()
+	root, err := filepath.Abs("/")
 	require.NoError(t, err)
-	assert.Contains(t, paths, pwd)
-	assert.Contains(t, paths, filepath.Join(pwd, "module"))
+	assert.Equal(t, []string{root, filepath.Join(root, "module")}, paths)
+}
+
+func TestModulePathsRejectManifestDirectoryOutsideTerraformRoot(t *testing.T) {
+	stub := gostub.Stub(&filesystem.Fs, fakeFs(map[string]string{
+		"/.terraform/modules/modules.json": `{
+			"Modules": [{"Key": "outside", "Source": "./outside", "Dir": "../outside"}]
+		}`,
+	}))
+	defer stub.Reset()
+
+	_, err := pkg.ModuleRefs("/")
+
+	require.ErrorContains(t, err, "must be a relative path inside the Terraform root")
+}
+
+func TestModulePathsRejectManifestSymlink(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	link := filepath.Join(root, "module")
+	if err := os.Symlink(outside, link); err != nil {
+		t.Skipf("cannot create symlink: %v", err)
+	}
+	manifestDir := filepath.Join(root, ".terraform", "modules")
+	require.NoError(t, os.MkdirAll(manifestDir, 0755))
+	manifest := `{"Modules":[{"Key":"linked","Source":"./module","Dir":"module"}]}`
+	require.NoError(t, os.WriteFile(filepath.Join(manifestDir, "modules.json"), []byte(manifest), 0600))
+
+	_, err := pkg.ModuleRefs(root)
+
+	require.ErrorContains(t, err, "path contains a symlink")
 }
 
 func TestModulePathsWhenModulesJsonDoesNotExist(t *testing.T) {

@@ -213,6 +213,46 @@ func TestModule_AddBlock(t *testing.T) {
 	assert.Equal(t, expectedContent, string(content))
 }
 
+func TestModule_AddBlockRejectsPathEscape(t *testing.T) {
+	m := &Module{
+		writeFiles: make(map[string]*hclwrite.File),
+		lock:       &sync.Mutex{},
+	}
+
+	err := m.AddBlock(filepath.Join("..", "outside.tf"), hclwrite.NewBlock("resource", []string{"test", "this"}))
+
+	require.ErrorContains(t, err, "must be local to the module")
+	assert.Empty(t, m.writeFiles)
+}
+
+func TestModule_SaveToDiskRejectsSymlinkTarget(t *testing.T) {
+	mockFs := afero.NewMemMapFs()
+	stub := gostub.Stub(&filesystem.Fs, mockFs)
+	defer stub.Reset()
+
+	require.NoError(t, mockFs.MkdirAll("tmp", 0755))
+	require.NoError(t, afero.WriteFile(mockFs, filepath.Join("tmp", "outside.tf"), []byte("outside"), 0644))
+	linker, ok := mockFs.(afero.Linker)
+	if !ok {
+		t.Skip("filesystem does not support symlinks")
+	}
+	if err := linker.SymlinkIfPossible(filepath.Join("tmp", "outside.tf"), filepath.Join("tmp", "main.tf")); err != nil {
+		t.Skipf("filesystem cannot create symlinks: %v", err)
+	}
+
+	m := &Module{
+		AbsDir:     "tmp",
+		writeFiles: map[string]*hclwrite.File{"main.tf": hclwrite.NewEmptyFile()},
+		lock:       &sync.Mutex{},
+	}
+	err := m.SaveToDisk()
+
+	require.ErrorContains(t, err, "must not be a symlink")
+	content, readErr := afero.ReadFile(mockFs, filepath.Join("tmp", "outside.tf"))
+	require.NoError(t, readErr)
+	assert.Equal(t, "outside", string(content))
+}
+
 func TestModule_RemoveBlock(t *testing.T) {
 	// Create a mock file system
 

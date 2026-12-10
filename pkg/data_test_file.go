@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	filesystem "github.com/Azure/mapotf/pkg/fs"
 	"github.com/Azure/mapotf/pkg/terraform"
 	"github.com/zclconf/go-cty/cty"
@@ -16,7 +16,7 @@ var _ Data = &TestFileData{}
 
 type TestFileData struct {
 	*BaseData
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 
 	Result cty.Value `attribute:"result"`
 }

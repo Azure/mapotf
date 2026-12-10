@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"strings"
 )
 
@@ -45,8 +45,8 @@ func (c *commonFlags) MptfDirs(ctx context.Context) ([]localizedMptfDir, error) 
 	return r, nil
 }
 
-func varFlags(args []string) ([]golden.CliFlagAssignedVariables, error) {
-	var flags []golden.CliFlagAssignedVariables
+func varFlags(args []string) ([]hclengine.CliFlagAssignedVariables, error) {
+	var flags []hclengine.CliFlagAssignedVariables
 	for i := 0; i < len(args); i++ {
 		if args[i] != "--mptf-var" && args[i] != "--mptf-var-file" {
 			continue
@@ -56,7 +56,7 @@ func varFlags(args []string) ([]golden.CliFlagAssignedVariables, error) {
 		}
 		arg := args[i+1]
 		if args[i] == "--mptf-var-file" {
-			flags = append(flags, golden.NewCliFlagAssignedVariableFile(arg))
+			flags = append(flags, hclengine.NewCliFlagAssignedVariableFile(arg))
 			i++
 			continue
 		}
@@ -64,7 +64,7 @@ func varFlags(args []string) ([]golden.CliFlagAssignedVariables, error) {
 		if len(varAssignment) != 2 {
 			return nil, fmt.Errorf("the given --mptf option \"%s\" is not correctly specified. Must be a variable name and value separated by an equals sign, like --mptf-var key=value", arg)
 		}
-		flags = append(flags, golden.NewCliFlagAssignedVariable(varAssignment[0], varAssignment[1]))
+		flags = append(flags, hclengine.NewCliFlagAssignedVariable(varAssignment[0], varAssignment[1]))
 		i++ // skip next arg
 	}
 	return flags, nil

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg/terraform"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclwrite"
@@ -13,7 +13,7 @@ import (
 var _ Transform = &AppendBlockBodyTransform{}
 
 type AppendBlockBodyTransform struct {
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 	*BaseTransform
 	TargetBlockAddress string `hcl:"target_block_address" validate:"required"`
 	BlockBody          string `hcl:"block_body" validate:"required"`

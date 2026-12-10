@@ -1,12 +1,12 @@
 package pkg
 
-import "github.com/Azure/golden"
+import "github.com/Azure/mapotf/internal/hclengine"
 
 func init() {
-	golden.RegisterBaseBlock(func() golden.BlockType {
+	hclengine.RegisterBaseBlock(func() hclengine.BlockType {
 		return new(BaseData)
 	})
-	golden.RegisterBaseBlock(func() golden.BlockType {
+	hclengine.RegisterBaseBlock(func() hclengine.BlockType {
 		return new(BaseTransform)
 	})
 	registerData()
@@ -14,32 +14,32 @@ func init() {
 }
 
 func registerTransform() {
-	golden.RegisterBlock(new(UpdateInPlaceTransform))
-	golden.RegisterBlock(new(NewBlockTransform))
-	golden.RegisterBlock(new(RemoveBlockTransform))
-	golden.RegisterBlock(new(RemoveBlockContentBlockTransform))
-	golden.RegisterBlock(new(RemoveObjectAttributesTransform))
-	golden.RegisterBlock(new(RenameAttributeOrNestedBlockTransform))
-	golden.RegisterBlock(new(RegexReplaceExpressionTransform))
-	golden.RegisterBlock(new(AppendBlockBodyTransform))
-	golden.RegisterBlock(new(EnsureLocalTransform))
-	golden.RegisterBlock(new(MoveBlockTransform))
-	golden.RegisterBlock(new(ReorderAttributesTransform))
-	golden.RegisterBlock(new(SortBlocksInFileTransform))
+	hclengine.RegisterBlock(new(UpdateInPlaceTransform))
+	hclengine.RegisterBlock(new(NewBlockTransform))
+	hclengine.RegisterBlock(new(RemoveBlockTransform))
+	hclengine.RegisterBlock(new(RemoveBlockContentBlockTransform))
+	hclengine.RegisterBlock(new(RemoveObjectAttributesTransform))
+	hclengine.RegisterBlock(new(RenameAttributeOrNestedBlockTransform))
+	hclengine.RegisterBlock(new(RegexReplaceExpressionTransform))
+	hclengine.RegisterBlock(new(AppendBlockBodyTransform))
+	hclengine.RegisterBlock(new(EnsureLocalTransform))
+	hclengine.RegisterBlock(new(MoveBlockTransform))
+	hclengine.RegisterBlock(new(ReorderAttributesTransform))
+	hclengine.RegisterBlock(new(SortBlocksInFileTransform))
 }
 
 func registerData() {
-	golden.RegisterBlock(new(ResourceData))
-	golden.RegisterBlock(new(ProviderSchemaData))
-	golden.RegisterBlock(new(TerraformData))
-	golden.RegisterBlock(new(DataSourceData))
-	golden.RegisterBlock(new(EphemeralData))
-	golden.RegisterBlock(new(DataVariable))
-	golden.RegisterBlock(new(DataOutput))
-	golden.RegisterBlock(new(DataLocal))
-	golden.RegisterBlock(new(DataModule))
-	golden.RegisterBlock(new(DataMoved))
-	golden.RegisterBlock(new(DataCheck))
-	golden.RegisterBlock(new(ModuleSourceData))
-	golden.RegisterBlock(new(TestFileData))
+	hclengine.RegisterBlock(new(ResourceData))
+	hclengine.RegisterBlock(new(ProviderSchemaData))
+	hclengine.RegisterBlock(new(TerraformData))
+	hclengine.RegisterBlock(new(DataSourceData))
+	hclengine.RegisterBlock(new(EphemeralData))
+	hclengine.RegisterBlock(new(DataVariable))
+	hclengine.RegisterBlock(new(DataOutput))
+	hclengine.RegisterBlock(new(DataLocal))
+	hclengine.RegisterBlock(new(DataModule))
+	hclengine.RegisterBlock(new(DataMoved))
+	hclengine.RegisterBlock(new(DataCheck))
+	hclengine.RegisterBlock(new(ModuleSourceData))
+	hclengine.RegisterBlock(new(TestFileData))
 }

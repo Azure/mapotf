@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg"
 	filesystem "github.com/Azure/mapotf/pkg/fs"
 	"github.com/prashantv/gostub"
@@ -78,7 +78,7 @@ module "first" {
 			require.NoError(t, err)
 
 			data := &pkg.DataModule{
-				BaseBlock:          golden.NewBaseBlock(cfg, nil),
+				BaseBlock:          hclengine.NewBaseBlock(cfg, nil),
 				BaseData:           &pkg.BaseData{},
 				ExpectedModuleName: c.moduleName,
 			}

@@ -3,7 +3,7 @@ package pkg
 import (
 	"fmt"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/zclconf/go-cty/cty"
 	ctyjson "github.com/zclconf/go-cty/cty/json"
 )
@@ -12,7 +12,7 @@ var _ Data = &DataCheck{}
 
 type DataCheck struct {
 	*BaseData
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 
 	Result cty.Value `attribute:"result"`
 }

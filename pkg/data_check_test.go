@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg"
 	filesystem "github.com/Azure/mapotf/pkg/fs"
 	"github.com/prashantv/gostub"
@@ -49,7 +49,7 @@ check "locations" {
 
 	cfg, err := pkg.NewMetaProgrammingTFConfig(&pkg.TerraformModuleRef{Dir: "/", AbsDir: "/"}, nil, nil, nil, context.TODO())
 	require.NoError(t, err)
-	data := &pkg.DataCheck{BaseBlock: golden.NewBaseBlock(cfg, nil), BaseData: &pkg.BaseData{}}
+	data := &pkg.DataCheck{BaseBlock: hclengine.NewBaseBlock(cfg, nil), BaseData: &pkg.BaseData{}}
 	require.NoError(t, data.ExecuteDuringPlan())
 	result := data.Result.AsValueMap()
 	require.Len(t, result, 2)
@@ -164,7 +164,7 @@ func TestDataCheckReferencesSplatConditionalAndHeredoc(t *testing.T) {
 	defer stub.Reset()
 	cfg, err := pkg.NewMetaProgrammingTFConfig(&pkg.TerraformModuleRef{Dir: "/", AbsDir: "/"}, nil, nil, nil, context.TODO())
 	require.NoError(t, err)
-	data := &pkg.DataCheck{BaseBlock: golden.NewBaseBlock(cfg, nil), BaseData: &pkg.BaseData{}}
+	data := &pkg.DataCheck{BaseBlock: hclengine.NewBaseBlock(cfg, nil), BaseData: &pkg.BaseData{}}
 	require.NoError(t, data.ExecuteDuringPlan())
 	refs := data.Result.GetAttr("expressions").GetAttr("mptf").GetAttr("references").AsValueSlice()
 	var traversals []string
@@ -188,7 +188,7 @@ func TestDataCheckRejectsMissingLabel(t *testing.T) {
 	defer stub.Reset()
 	cfg, err := pkg.NewMetaProgrammingTFConfig(&pkg.TerraformModuleRef{Dir: "/", AbsDir: "/"}, nil, nil, nil, context.TODO())
 	require.NoError(t, err)
-	data := &pkg.DataCheck{BaseBlock: golden.NewBaseBlock(cfg, nil), BaseData: &pkg.BaseData{}}
+	data := &pkg.DataCheck{BaseBlock: hclengine.NewBaseBlock(cfg, nil), BaseData: &pkg.BaseData{}}
 	require.ErrorContains(t, data.ExecuteDuringPlan(), "must have exactly one label")
 }
 
@@ -211,7 +211,7 @@ func TestDataCheckEmptyAndLiteralReferences(t *testing.T) {
 			defer stub.Reset()
 			cfg, err := pkg.NewMetaProgrammingTFConfig(&pkg.TerraformModuleRef{Dir: "/", AbsDir: "/"}, nil, nil, nil, context.TODO())
 			require.NoError(t, err)
-			data := &pkg.DataCheck{BaseBlock: golden.NewBaseBlock(cfg, nil), BaseData: &pkg.BaseData{}}
+			data := &pkg.DataCheck{BaseBlock: hclengine.NewBaseBlock(cfg, nil), BaseData: &pkg.BaseData{}}
 			require.NoError(t, data.ExecuteDuringPlan())
 			assert.Len(t, data.Result.AsValueMap(), tc.count)
 			if tc.count != 0 {

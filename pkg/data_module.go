@@ -1,7 +1,7 @@
 package pkg
 
 import (
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg/terraform"
 	"github.com/ahmetb/go-linq/v3"
 	"github.com/zclconf/go-cty/cty"
@@ -17,7 +17,7 @@ var _ Data = &DataModule{}
 // Optional `name` filter narrows the result to a single module block.
 type DataModule struct {
 	*BaseData
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 
 	ExpectedModuleName string    `hcl:"name,optional"`
 	Result             cty.Value `attribute:"result"`

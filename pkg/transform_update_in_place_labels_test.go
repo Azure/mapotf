@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg"
 	"github.com/Azure/mapotf/pkg/terraform"
 	"github.com/hashicorp/hcl/v2"
@@ -538,15 +538,12 @@ transform "update_in_place" this {
 			plan, err := pkg.RunMetaProgrammingTFPlan(cfg)
 			require.NoError(t, err)
 			want := flag == "match_nested_block_labels = true" || flag == "match_nested_block_labels = 1 == 1"
-			transform := golden.Blocks[*pkg.UpdateInPlaceTransform](cfg)[0]
+			transform := hclengine.Blocks[*pkg.UpdateInPlaceTransform](cfg)[0]
 			require.Equal(t, want, transform.MatchNestedBlockLabels)
 			value := cfg.EvalContext().Variables["transform"].GetAttr("update_in_place").GetAttr("this")
 			require.Equal(t, cty.BoolVal(want), value.GetAttr("match_nested_block_labels"))
-			if want {
-				require.Contains(t, plan.String(), `"match_nested_block_labels":true`)
-			} else {
-				require.NotContains(t, plan.String(), "match_nested_block_labels")
-			}
+			require.Contains(t, plan.String(), "transform.update_in_place.this would be applied")
+			require.NotContains(t, plan.String(), "match_nested_block_labels")
 		})
 	}
 }

@@ -1,11 +1,11 @@
 package pkg
 
 import (
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 )
 
 type Transform interface {
-	golden.ApplyBlock
+	hclengine.ApplyBlock
 	Transform()
 }
 
