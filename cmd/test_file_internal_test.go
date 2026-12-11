@@ -188,6 +188,33 @@ transform "update_in_place" "global" {
 	require.ErrorContains(t, err, "cannot be combined")
 }
 
+func TestEphemeralTransformRollsBackWhenPlanningFails(t *testing.T) {
+	fs := afero.NewMemMapFs()
+	root := "/module"
+	rules := "/rules"
+	source := "resource \"test\" \"this\" {}\n"
+	require.NoError(t, afero.WriteFile(fs, filepath.Join(root, "main.tf"), []byte(source), 0644))
+	require.NoError(t, fs.MkdirAll(rules, 0755))
+	stub := gostub.Stub(&cf, &commonFlags{tfDir: root, mptfDirs: []string{rules}}).
+		Stub(&filesystem.Fs, fs).
+		Stub(&pkg.AbsDir, func(path string) (string, error) { return path, nil }).
+		Stub(&os.Args, []string{"mapotf", "plan"})
+	defer stub.Reset()
+
+	recursive := false
+	command := &cobra.Command{}
+	command.SetContext(context.Background())
+	err := wrapTerraformCommandWithEphemeralTransform(&cf.tfDir, "plan", &recursive)(command, nil)
+
+	require.ErrorContains(t, err, "no `.mptf.hcl` file found")
+	content, readErr := afero.ReadFile(fs, filepath.Join(root, "main.tf"))
+	require.NoError(t, readErr)
+	assert.Equal(t, source, string(content))
+	exists, statErr := afero.Exists(fs, filepath.Join(root, "main.tf"+backup.BackupExtension))
+	require.NoError(t, statErr)
+	assert.False(t, exists)
+}
+
 func TestTestFileTerraformPlanOnly(t *testing.T) {
 	terraformPath, err := exec.LookPath("terraform")
 	if err != nil {

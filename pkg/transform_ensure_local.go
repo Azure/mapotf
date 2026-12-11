@@ -3,16 +3,16 @@ package pkg
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclwrite"
 )
 
 var _ Transform = &EnsureLocalTransform{}
-var _ golden.CustomDecode = &EnsureLocalTransform{}
+var _ hclengine.CustomDecode = &EnsureLocalTransform{}
 
 type EnsureLocalTransform struct {
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 	*BaseTransform
 	LocalName        string `hcl:"name" validate:"required"`
 	FallbackFileName string `hcl:"fallback_file_name" validate:"required"`
@@ -34,7 +34,7 @@ func (u *EnsureLocalTransform) Apply() error {
 	return nil
 }
 
-func (u *EnsureLocalTransform) Decode(block *golden.HclBlock, context *hcl.EvalContext) error {
+func (u *EnsureLocalTransform) Decode(block *hclengine.HclBlock, context *hcl.EvalContext) error {
 	var err error
 	u.LocalName, err = getRequiredStringAttribute("name", block, context)
 	if err != nil {

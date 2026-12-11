@@ -2,6 +2,7 @@ package terraform
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -163,9 +164,12 @@ func (m *Module) SaveToDisk() error {
 		}
 	}
 	for fn, wf := range m.writeFiles {
-		absPath := filepath.Join(m.Dir, fn)
-		if m.TestFile != "" {
-			absPath = filepath.Join(m.AbsDir, fn)
+		if err := m.ValidateTargetFile(fn); err != nil {
+			return err
+		}
+		absPath := filepath.Join(m.AbsDir, fn)
+		if err := rejectSymlinkPath(m.AbsDir, fn); err != nil {
+			return err
 		}
 		exist, err := afero.Exists(fs.Fs, absPath)
 		if err != nil {
@@ -173,6 +177,9 @@ func (m *Module) SaveToDisk() error {
 		}
 		if !exist {
 			absNewFilePath := absPath + backup.NewFileExtension
+			if err := rejectSymlinkPath(m.AbsDir, fn+backup.NewFileExtension); err != nil {
+				return err
+			}
 			err = afero.WriteFile(fs.Fs, absNewFilePath, []byte{}, 0644)
 			if err != nil {
 				return err
@@ -218,8 +225,45 @@ func (m *Module) AddBlock(fileName string, block *hclwrite.Block) error {
 }
 
 func (m *Module) ValidateTargetFile(fileName string) error {
-	if m.TestFile != "" && (!filepath.IsLocal(fileName) || filepath.Clean(fileName) != m.TestFile) {
-		return fmt.Errorf("test-file mode can only write %q, not %q", m.TestFile, fileName)
+	if !filepath.IsLocal(fileName) {
+		return fmt.Errorf("target filename %q must be local to the module", fileName)
+	}
+	if m.TestFile != "" {
+		if filepath.Clean(fileName) != m.TestFile {
+			return fmt.Errorf("test-file mode can only write %q, not %q", m.TestFile, fileName)
+		}
+		return nil
+	}
+	if filepath.Base(fileName) != fileName {
+		return fmt.Errorf("target filename %q must be in the module root", fileName)
+	}
+	if !strings.HasSuffix(fileName, ".tf") {
+		return fmt.Errorf("target filename %q must end with .tf", fileName)
+	}
+	return nil
+}
+
+func rejectSymlinkPath(root, relativePath string) error {
+	root = filepath.Clean(root)
+	path := filepath.Clean(filepath.Join(root, relativePath))
+	relative, err := filepath.Rel(root, path)
+	if err != nil || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		return fmt.Errorf("target path %q escapes the module directory", relativePath)
+	}
+	for current := path; current != root; current = filepath.Dir(current) {
+		info, supported, err := fs.LstatIfPossible(current)
+		if err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("cannot inspect target path %q: %w", current, err)
+		}
+		if err == nil && !supported {
+			return fmt.Errorf("cannot verify target path %q is not a symlink", current)
+		}
+		if err == nil && info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("target path %q must not be a symlink", current)
+		}
+		if filepath.Dir(current) == current {
+			return fmt.Errorf("target path %q escapes the module directory", relativePath)
+		}
 	}
 	return nil
 }

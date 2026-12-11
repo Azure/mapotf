@@ -4,12 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	filesystem "github.com/Azure/mapotf/pkg/fs"
 	"github.com/Azure/mapotf/pkg/terraform"
 	"github.com/hashicorp/go-multierror"
@@ -21,10 +22,10 @@ import (
 	"github.com/zclconf/go-cty/cty/function"
 )
 
-var _ golden.Config = &MetaProgrammingTFConfig{}
+var _ hclengine.Config = &MetaProgrammingTFConfig{}
 
 type MetaProgrammingTFConfig struct {
-	*golden.BaseConfig
+	*hclengine.BaseConfig
 	resourceBlocks  map[string]*terraform.RootBlock
 	dataBlocks      map[string]*terraform.RootBlock
 	ephemeralBlocks map[string]*terraform.RootBlock
@@ -43,8 +44,8 @@ type MetaProgrammingTFConfig struct {
 	providerSchemaRetriever     TerraformProviderSchemaRetriever
 }
 
-func NewMetaProgrammingTFConfig(m *TerraformModuleRef, varConfigDir *string, hclBlocks []*golden.HclBlock, cliFlagAssignedVars []golden.CliFlagAssignedVariables, ctx context.Context) (*MetaProgrammingTFConfig, error) {
-	baseConfig := golden.NewBasicConfigFromArgs(golden.NewBaseConfigArgs{
+func NewMetaProgrammingTFConfig(m *TerraformModuleRef, varConfigDir *string, hclBlocks []*hclengine.HclBlock, cliFlagAssignedVars []hclengine.CliFlagAssignedVariables, ctx context.Context) (*MetaProgrammingTFConfig, error) {
+	baseConfig := hclengine.NewBasicConfigFromArgs(hclengine.NewBaseConfigArgs{
 		Basedir:                  m.AbsDir,
 		DslFullName:              "mapotf",
 		DslAbbreviation:          "mptf",
@@ -63,7 +64,7 @@ func NewMetaProgrammingTFConfig(m *TerraformModuleRef, varConfigDir *string, hcl
 	if err := cfg.reloadTerraformModule(m); err != nil {
 		return nil, err
 	}
-	return cfg, golden.InitConfig(cfg, hclBlocks)
+	return cfg, hclengine.InitConfig(cfg, hclBlocks)
 }
 
 func (c *MetaProgrammingTFConfig) reloadTerraformModule(m *TerraformModuleRef) error {
@@ -89,8 +90,8 @@ func (c *MetaProgrammingTFConfig) reloadTerraformModule(m *TerraformModuleRef) e
 	return nil
 }
 
-func (c *MetaProgrammingTFConfig) Init(hclBlocks []*golden.HclBlock) error {
-	return golden.InitConfig(c, hclBlocks)
+func (c *MetaProgrammingTFConfig) Init(hclBlocks []*hclengine.HclBlock) error {
+	return hclengine.InitConfig(c, hclBlocks)
 }
 
 func (c *MetaProgrammingTFConfig) RunPlan() error {
@@ -101,7 +102,7 @@ func (c *MetaProgrammingTFConfig) RunPlan() error {
 }
 
 func (c *MetaProgrammingTFConfig) prefetchProviderSchemas() error {
-	blocks := golden.Blocks[*ProviderSchemaData](c)
+	blocks := hclengine.Blocks[*ProviderSchemaData](c)
 	sort.Slice(blocks, func(i, j int) bool {
 		return blocks[i].Address() < blocks[j].Address()
 	})
@@ -169,6 +170,10 @@ func knownStringAttribute(attribute *hclsyntax.Attribute, evalContext *hcl.EvalC
 func (c *MetaProgrammingTFConfig) getProviderSchemaRetriever() TerraformProviderSchemaRetriever {
 	c.providerSchemaRetrieverOnce.Do(func() {
 		c.providerSchemaRetriever = SchemaRetrieverFactory(c.Context())
+		if retriever, ok := c.providerSchemaRetriever.(TerraformCliProviderSchemaRetriever); ok {
+			retriever.workingDir = c.module.AbsDir
+			c.providerSchemaRetriever = retriever
+		}
 	})
 	return c.providerSchemaRetriever
 }
@@ -262,7 +267,7 @@ func (c *MetaProgrammingTFConfig) RootBlock(address string) *terraform.RootBlock
 	return nil
 }
 
-func LoadMPTFHclBlocks(ignoreUnsupportedBlock bool, dir string) ([]*golden.HclBlock, error) {
+func LoadMPTFHclBlocks(ignoreUnsupportedBlock bool, dir string) ([]*hclengine.HclBlock, error) {
 	fs := filesystem.Fs
 	matches, err := afero.Glob(fs, filepath.Join(dir, "*.mptf.hcl"))
 	if err != nil {
@@ -272,7 +277,7 @@ func LoadMPTFHclBlocks(ignoreUnsupportedBlock bool, dir string) ([]*golden.HclBl
 		return nil, fmt.Errorf("no `.mptf.hcl` file found at %s", dir)
 	}
 
-	var blocks []*golden.HclBlock
+	var blocks []*hclengine.HclBlock
 
 	for _, filename := range matches {
 		content, fsErr := afero.ReadFile(fs, filename)
@@ -285,19 +290,23 @@ func LoadMPTFHclBlocks(ignoreUnsupportedBlock bool, dir string) ([]*golden.HclBl
 			err = multierror.Append(err, diag.Errs()...)
 			continue
 		}
-		writeFile, _ := hclwrite.ParseConfig(content, filename, hcl.InitialPos)
+		writeFile, writeDiag := hclwrite.ParseConfig(content, filename, hcl.InitialPos)
+		if writeDiag.HasErrors() {
+			err = multierror.Append(err, writeDiag.Errs()...)
+			continue
+		}
 		readBlocks := readFile.Body.(*hclsyntax.Body).Blocks
 
 		writeBlocks := writeFile.Body().Blocks()
-		blocks = append(blocks, golden.AsHclBlocks(readBlocks, writeBlocks)...)
+		blocks = append(blocks, hclengine.AsHclBlocks(readBlocks, writeBlocks)...)
 	}
 	if err != nil {
 		return nil, err
 	}
 
-	var r []*golden.HclBlock
+	var r []*hclengine.HclBlock
 	for _, b := range blocks {
-		if golden.IsBlockTypeWanted(b.Type) {
+		if hclengine.IsBlockTypeWanted(b.Type) {
 			r = append(r, b)
 			continue
 		}
@@ -335,13 +344,53 @@ func ModuleRefs(tfDir string) ([]*TerraformModuleRef, error) {
 	if err = json.Unmarshal(manifestJson, &modules); err != nil {
 		return nil, fmt.Errorf("cannot unmarshal `modules.json` at %s: %+v", moduleManifest, err)
 	}
+	rootDir, err := filepath.Abs(tfDir)
+	if err != nil {
+		return nil, fmt.Errorf("cannot resolve Terraform root directory %q: %w", tfDir, err)
+	}
 	for i, m := range modules.Modules {
+		if m == nil {
+			return nil, fmt.Errorf("cannot load module at index %d: empty module entry", i)
+		}
+		moduleDir, err := resolveManifestModuleDir(rootDir, m.Dir)
+		if err != nil {
+			return nil, fmt.Errorf("invalid module directory %q: %w", m.Dir, err)
+		}
+		m.Dir = moduleDir
 		if err := m.Load(); err != nil {
 			return nil, fmt.Errorf("cannot load info for %s: %+v", m.Dir, err)
 		}
 		modules.Modules[i] = m
 	}
 	return modules.Modules, nil
+}
+
+func resolveManifestModuleDir(rootDir, moduleDir string) (string, error) {
+	if !filepath.IsLocal(moduleDir) {
+		return "", fmt.Errorf("must be a relative path inside the Terraform root")
+	}
+	resolved := filepath.Clean(filepath.Join(rootDir, moduleDir))
+	relative, err := filepath.Rel(rootDir, resolved)
+	if err != nil {
+		return "", err
+	}
+	if relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("path escapes the Terraform root")
+	}
+
+	for path := resolved; path != rootDir; path = filepath.Dir(path) {
+		info, lstat, err := filesystem.LstatIfPossible(path)
+		if err != nil && !os.IsNotExist(err) {
+			return "", fmt.Errorf("cannot inspect module path %q: %w", path, err)
+		}
+		if err == nil && !lstat {
+			return "", fmt.Errorf("cannot verify module path %q is not a symlink", path)
+		}
+		if err == nil && lstat && info.Mode()&os.ModeSymlink != 0 {
+			return "", fmt.Errorf("path contains a symlink")
+		}
+	}
+	return resolved, nil
 }
 
 func (c *MetaProgrammingTFConfig) slice(blocks map[string]*terraform.RootBlock) []*terraform.RootBlock {

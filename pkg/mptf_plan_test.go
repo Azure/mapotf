@@ -27,7 +27,7 @@ data "resource" fake_resource2 {
 transform "update_in_place" fake_resource {
   for_each = try(data.resource.fake_resource.result.fake_resource, [])
   target_block_address = each.value.mptf.block_address
-  id = each.value.mptf.block_address
+  id = "sensitive-value"
 }
 
 transform "update_in_place" fake_resource2 {
@@ -48,4 +48,7 @@ transform "update_in_place" fake_resource2 {
 	require.NoError(t, err)
 	assert.Len(t, plan.Transforms, 1)
 	assert.Equal(t, "resource.fake_resource.this", plan.Transforms[0].(*pkg.UpdateInPlaceTransform).TargetBlockAddress)
+	assert.Contains(t, plan.String(), "transform.update_in_place.fake_resource[this] would be applied")
+	assert.NotContains(t, plan.String(), "sensitive-value")
+	assert.NotContains(t, plan.String(), "target_block_address")
 }

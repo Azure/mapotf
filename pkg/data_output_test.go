@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg"
 	filesystem "github.com/Azure/mapotf/pkg/fs"
 	"github.com/prashantv/gostub"
@@ -68,7 +68,7 @@ output "example_output" {
 			require.NoError(t, err)
 
 			data := &pkg.DataOutput{
-				BaseBlock:          golden.NewBaseBlock(cfg, nil),
+				BaseBlock:          hclengine.NewBaseBlock(cfg, nil),
 				BaseData:           &pkg.BaseData{},
 				ExpectedOutputName: c.expectedOutputName,
 			}

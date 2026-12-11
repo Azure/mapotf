@@ -5,15 +5,15 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/hashicorp/hcl/v2/hclwrite"
 	"github.com/zclconf/go-cty/cty"
 )
 
-var _ golden.ApplyBlock = &NewBlockTransform{}
-var _ golden.CustomDecode = &NewBlockTransform{}
+var _ hclengine.ApplyBlock = &NewBlockTransform{}
+var _ hclengine.CustomDecode = &NewBlockTransform{}
 
 // variableAttributePriorities mirrors the avmfix priority map used to order
 // the attributes inside a `variable` block: lower number wins. Attributes not
@@ -28,7 +28,7 @@ var variableAttributePriorities = map[string]int{
 }
 
 type NewBlockTransform struct {
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 	*BaseTransform
 	NewBlockType  string   `hcl:"new_block_type"`
 	FileName      string   `hcl:"filename"`
@@ -37,7 +37,7 @@ type NewBlockTransform struct {
 	newWriteBlock *hclwrite.Block
 }
 
-func (n *NewBlockTransform) Decode(block *golden.HclBlock, context *hcl.EvalContext) error {
+func (n *NewBlockTransform) Decode(block *hclengine.HclBlock, context *hcl.EvalContext) error {
 	var err error
 	n.NewBlockType, err = getRequiredStringAttribute("new_block_type", block, context)
 	if err != nil {
@@ -199,7 +199,7 @@ func dropDefaultBoolLiteral(name string, attrs map[string]*hclsyntax.Attribute) 
 	return false
 }
 
-func getRequiredStringAttribute(name string, block *golden.HclBlock, context *hcl.EvalContext) (string, error) {
+func getRequiredStringAttribute(name string, block *hclengine.HclBlock, context *hcl.EvalContext) (string, error) {
 	attr, ok := block.Attributes()[name]
 	if !ok {
 		return "", fmt.Errorf("`%s` is required", name)
@@ -214,7 +214,7 @@ func getRequiredStringAttribute(name string, block *golden.HclBlock, context *hc
 	return v.AsString(), nil
 }
 
-func getOptionalStringAttribute(name string, block *golden.HclBlock, context *hcl.EvalContext) (*string, error) {
+func getOptionalStringAttribute(name string, block *hclengine.HclBlock, context *hcl.EvalContext) (*string, error) {
 	attr, ok := block.Attributes()[name]
 	if !ok {
 		return nil, nil

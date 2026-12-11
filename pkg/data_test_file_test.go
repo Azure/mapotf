@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg"
 	filesystem "github.com/Azure/mapotf/pkg/fs"
 	"github.com/Azure/mapotf/pkg/terraform"
@@ -115,7 +115,7 @@ func TestNativeTestFileData(t *testing.T) {
 	cfg, _, root, filename := nativeTestConfig(t, source, `data "test_file" "this" {}`)
 	_, err := pkg.RunMetaProgrammingTFPlan(cfg)
 	require.NoError(t, err)
-	data := golden.Blocks[*pkg.TestFileData](cfg)[0].Result
+	data := hclengine.Blocks[*pkg.TestFileData](cfg)[0].Result
 	assert.Equal(t, filename, data.GetAttr("filename").AsString())
 	assert.Equal(t, root, data.GetAttr("module_dir").AsString())
 	variables := data.GetAttr("variables")
@@ -153,7 +153,7 @@ func TestNativeTestFileDataErrors(t *testing.T) {
 		defer stub.Reset()
 		cfg, err := pkg.NewMetaProgrammingTFConfig(&pkg.TerraformModuleRef{Dir: "module", AbsDir: "module"}, nil, nil, nil, context.Background())
 		require.NoError(t, err)
-		data := &pkg.TestFileData{BaseData: &pkg.BaseData{}, BaseBlock: golden.NewBaseBlock(cfg, nil)}
+		data := &pkg.TestFileData{BaseData: &pkg.BaseData{}, BaseBlock: hclengine.NewBaseBlock(cfg, nil)}
 		require.ErrorContains(t, data.ExecuteDuringPlan(), "requires test-file mode")
 	})
 	for _, source := range []string{"./missing", "./main.tf"} {
@@ -244,7 +244,7 @@ transform "update_in_place" "global" {
 			cfg, fs, root, filename := nativeTestConfig(t, global+"run \"root\" {}\n", rules)
 			plan, err := pkg.RunMetaProgrammingTFPlan(cfg)
 			require.NoError(t, err)
-			data := golden.Blocks[*pkg.TestFileData](cfg)[0].Result
+			data := hclengine.Blocks[*pkg.TestFileData](cfg)[0].Result
 			assert.Equal(t, global == "", data.GetAttr("variables").IsNull())
 			require.NoError(t, plan.Apply())
 			module, err := terraform.LoadModule(terraform.ModuleRef{Dir: root, AbsDir: root, TestFile: filename})

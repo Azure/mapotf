@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg"
 	filesystem "github.com/Azure/mapotf/pkg/fs"
 	"github.com/Azure/mapotf/pkg/terraform"
@@ -74,14 +74,14 @@ func TestDataLocal_QueryLocalBlocks(t *testing.T) {
 
 			// Use the config to create a DataLocal object
 			data := &pkg.DataLocal{
-				BaseBlock:        golden.NewBaseBlock(cfg, nil),
+				BaseBlock:        hclengine.NewBaseBlock(cfg, nil),
 				ExpectedNameName: c.name,
 			}
 
 			err = data.ExecuteDuringPlan()
 			require.NoError(t, err)
 
-			result := golden.Value(data)
+			result := hclengine.Value(data)
 
 			expected := map[string]cty.Value{
 				"name":   cty.StringVal(c.name),
@@ -110,7 +110,7 @@ func TestDataLocal_ComplexValues(t *testing.T) {
 	require.NoError(t, err)
 
 	data := &pkg.DataLocal{
-		BaseBlock: golden.NewBaseBlock(cfg, nil),
+		BaseBlock: hclengine.NewBaseBlock(cfg, nil),
 	}
 
 	err = data.ExecuteDuringPlan()

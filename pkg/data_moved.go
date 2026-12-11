@@ -1,7 +1,7 @@
 package pkg
 
 import (
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/zclconf/go-cty/cty"
 	ctyjson "github.com/zclconf/go-cty/cty/json"
 )
@@ -17,7 +17,7 @@ var _ Data = &DataMoved{}
 // plus an `mptf` metadata sub-object.
 type DataMoved struct {
 	*BaseData
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 
 	Result cty.Value `attribute:"result"`
 }

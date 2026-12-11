@@ -1,9 +1,9 @@
 package pkg
 
-import "github.com/Azure/golden"
+import "github.com/Azure/mapotf/internal/hclengine"
 
 type Data interface {
-	golden.PlanBlock
+	hclengine.PlanBlock
 	Data()
 }
 

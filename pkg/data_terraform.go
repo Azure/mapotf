@@ -3,7 +3,7 @@ package pkg
 import (
 	"fmt"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/zclconf/go-cty/cty"
 )
@@ -17,7 +17,7 @@ var _ Data = &TerraformData{}
 
 type TerraformData struct {
 	*BaseData
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 
 	RequiredVersion   *string `attribute:"required_version"`
 	RequiredProviders map[string]RequiredProvider
@@ -28,7 +28,7 @@ func (d *TerraformData) Type() string {
 	return "terraform"
 }
 
-// BaseValues exports provider metadata with string-typed nulls instead of golden's nil pointer values.
+// BaseValues exports provider metadata with string-typed nulls instead of hclengine's nil pointer values.
 func (d *TerraformData) BaseValues() map[string]cty.Value {
 	values := d.BaseBlock.BaseValues()
 	providers := make(map[string]cty.Value, len(d.RequiredProviders))

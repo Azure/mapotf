@@ -115,9 +115,9 @@ func init() {
 		info := s
 		cmd := key
 		recursive := false
-		run := wrapTerraformCommand(cf.tfDir, cmd)
+		run := wrapTerraformCommand(&cf.tfDir, cmd)
 		if info.transform {
-			run = wrapTerraformCommandWithEphemeralTransform(cf.tfDir, cmd, &recursive)
+			run = wrapTerraformCommandWithEphemeralTransform(&cf.tfDir, cmd, &recursive)
 		}
 		c := &cobra.Command{
 			Use:   cmd,

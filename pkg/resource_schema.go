@@ -4,18 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
-	"path/filepath"
-	"runtime"
 	"sort"
 	"strings"
 	"sync"
 
-	"github.com/hashicorp/hcl/v2/hclwrite"
 	"github.com/hashicorp/terraform-exec/tfexec"
 	tfjson "github.com/hashicorp/terraform-json"
-	"github.com/zclconf/go-cty/cty"
 )
 
 type TerraformProviderSchemaRetriever interface {
@@ -27,11 +22,20 @@ type providerSchemaPrefetcher interface {
 }
 
 type TerraformCliProviderSchemaRetriever struct {
-	ctx   context.Context
-	state *providerSchemaRetrieverState
+	ctx        context.Context
+	workingDir string
+	state      *providerSchemaRetrieverState
 }
 
 func NewTerraformCliProviderSchemaRetriever(ctx context.Context) TerraformProviderSchemaRetriever {
+	return newTerraformCliProviderSchemaRetriever(ctx, ".")
+}
+
+func NewTerraformCliProviderSchemaRetrieverForDir(ctx context.Context, workingDir string) TerraformProviderSchemaRetriever {
+	return newTerraformCliProviderSchemaRetriever(ctx, workingDir)
+}
+
+func newTerraformCliProviderSchemaRetriever(ctx context.Context, workingDir string) TerraformCliProviderSchemaRetriever {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -40,8 +44,9 @@ func NewTerraformCliProviderSchemaRetriever(ctx context.Context) TerraformProvid
 	// that build state directly stay hermetic and never touch the user cache.
 	state.diskCache = newProviderSchemaDiskCacheFromEnv()
 	return TerraformCliProviderSchemaRetriever{
-		ctx:   ctx,
-		state: state,
+		ctx:        ctx,
+		workingDir: workingDir,
+		state:      state,
 	}
 }
 
@@ -256,19 +261,10 @@ func (t TerraformCliProviderSchemaRetriever) loadProviderSchemaBatch(state *prov
 }
 
 func (t TerraformCliProviderSchemaRetriever) retrieveProviderSchemas(runner providerSchemaRunner, requests []providerSchemaRequest) (*tfjson.ProviderSchemas, error) {
-	tmpFolder, err := os.MkdirTemp("", "mapotf-provider-schema-*")
-	if err != nil {
-		return nil, fmt.Errorf("error creating temp TF code folder: %s", err)
+	if t.workingDir == "" {
+		return nil, errors.New("terraform module directory is required to read provider schemas; initialize the module first")
 	}
-	defer func() {
-		_ = os.RemoveAll(tmpFolder)
-	}()
-
-	if err := os.WriteFile(filepath.Join(tmpFolder, "main.tf"), terraformProviderConfig(requests), 0600); err != nil {
-		return nil, fmt.Errorf("error writing temp TF code file: %s", err)
-	}
-
-	schema, err := runner.ProviderSchemas(t.context(), tmpFolder)
+	schema, err := runner.ProviderSchemas(t.context(), t.workingDir, requests)
 	if err != nil {
 		return nil, &providerSchemaExecutionError{err: err}
 	}
@@ -276,21 +272,6 @@ func (t TerraformCliProviderSchemaRetriever) retrieveProviderSchemas(runner prov
 		return nil, &providerSchemaExecutionError{err: errors.New("terraform providers schema returned no result")}
 	}
 	return schema, nil
-}
-
-func terraformProviderConfig(requests []providerSchemaRequest) []byte {
-	file := hclwrite.NewEmptyFile()
-	terraformBlock := hclwrite.NewBlock("terraform", nil)
-	requiredProvidersBlock := hclwrite.NewBlock("required_providers", nil)
-	for i, request := range requests {
-		requiredProvidersBlock.Body().SetAttributeValue(fmt.Sprintf("provider%d", i), cty.ObjectVal(map[string]cty.Value{
-			"source":  cty.StringVal(request.providerSource),
-			"version": cty.StringVal(request.versionConstraint),
-		}))
-	}
-	terraformBlock.Body().AppendBlock(requiredProvidersBlock)
-	file.Body().AppendBlock(terraformBlock)
-	return file.Bytes()
 }
 
 func cacheProviderSchemas(cache map[providerSchemaCacheKey]providerSchemaResult, disk *providerSchemaDiskCache, requests []providerSchemaRequest, schemas map[string]*tfjson.ProviderSchema) {
@@ -345,20 +326,17 @@ func (e *providerSchemaExecutionError) Unwrap() error {
 }
 
 type providerSchemaRunner interface {
-	ProviderSchemas(ctx context.Context, workingDir string) (*tfjson.ProviderSchemas, error)
+	ProviderSchemas(ctx context.Context, workingDir string, requests []providerSchemaRequest) (*tfjson.ProviderSchemas, error)
 }
 
 type terraformExecProviderSchemaRunner struct {
 	execPath string
 }
 
-func (r terraformExecProviderSchemaRunner) ProviderSchemas(ctx context.Context, workingDir string) (*tfjson.ProviderSchemas, error) {
+func (r terraformExecProviderSchemaRunner) ProviderSchemas(ctx context.Context, workingDir string, _ []providerSchemaRequest) (*tfjson.ProviderSchemas, error) {
 	tf, err := tfexec.NewTerraform(workingDir, r.execPath)
 	if err != nil {
 		return nil, fmt.Errorf("error running NewTerraform: %w", err)
-	}
-	if err := tf.Init(ctx, tfexec.Upgrade(true)); err != nil {
-		return nil, fmt.Errorf("error running Init: %w", err)
 	}
 	schema, err := tf.ProvidersSchema(ctx)
 	if err != nil {
@@ -398,23 +376,5 @@ func canonicalProviderSource(providerSource string) string {
 }
 
 func (t TerraformCliProviderSchemaRetriever) getTerraformPath() (string, error) {
-	var cmd *exec.Cmd
-
-	if t.isWindows() {
-		cmd = exec.Command("where", "terraform")
-	} else {
-		cmd = exec.Command("which", "terraform")
-	}
-
-	out, err := cmd.Output()
-	if err != nil {
-		return "", err
-	}
-
-	path := strings.TrimSpace(string(out))
-	return path, nil
-}
-
-func (t TerraformCliProviderSchemaRetriever) isWindows() bool {
-	return runtime.GOOS == "windows"
+	return exec.LookPath("terraform")
 }

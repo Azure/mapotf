@@ -3,7 +3,7 @@ package cmd
 import (
 	"errors"
 	"fmt"
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
@@ -108,7 +108,7 @@ func replFunc(tfDir, mptfDir *string) func(c *cobra.Command, args []string) erro
 					fmt.Printf("%s\n", diag.Error())
 					continue
 				}
-				fmt.Println(golden.CtyValueToString(value))
+				fmt.Println(hclengine.CtyValueToString(value))
 			} else if errors.Is(err, liner.ErrPromptAborted) {
 				fmt.Println("Aborted")
 				break

@@ -2,8 +2,9 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg"
 	"github.com/Azure/mapotf/pkg/backup"
 	"github.com/Azure/mapotf/pkg/terraform"
@@ -26,8 +27,11 @@ func NewTransformCmd() *cobra.Command {
 			terraform.SetNormalizeOptions(terraform.NormalizeOptions{
 				KeepAdjacentSameKindUnlabeledBlocks: keepAdjacentBlocks,
 			})
-			_, err := transform(recursive, cmd.Context())
-			return err
+			restores, err := transform(recursive, cmd.Context())
+			if err != nil {
+				return errors.Join(err, runRestoreCallbacks(restores))
+			}
+			return nil
 		},
 	}
 
@@ -36,11 +40,11 @@ func NewTransformCmd() *cobra.Command {
 	return transformCmd
 }
 
-func transform(recursive bool, ctx context.Context) ([]func(), error) {
+func transform(recursive bool, ctx context.Context) ([]func() error, error) {
 	if cf.testFile != "" && recursive {
 		return nil, fmt.Errorf("--test-file cannot be combined with --recursive")
 	}
-	var restore []func()
+	var restore []func() error
 	varFlags, err := varFlags(os.Args)
 	if err != nil {
 		return nil, err
@@ -69,14 +73,14 @@ func transform(recursive bool, ctx context.Context) ([]func(), error) {
 			if err := backup.BackupFile(path); err != nil {
 				return restore, err
 			}
-			restore = append(restore, func() {
-				_ = backup.ResetFile(path)
+			restore = append(restore, func() error {
+				return backup.ResetFile(path)
 			})
 			continue
 		}
 		err = backup.BackupFolder(d.AbsDir)
-		restore = append(restore, func() {
-			_ = backup.Reset(d.AbsDir)
+		restore = append(restore, func() error {
+			return backup.Reset(d.AbsDir)
 		})
 		if err != nil {
 			return restore, err
@@ -97,11 +101,11 @@ func transform(recursive bool, ctx context.Context) ([]func(), error) {
 		for _, tfDir := range moduleRefs {
 			hclBlocks, err := pkg.LoadMPTFHclBlocks(false, mptfDir)
 			if err != nil {
-				return nil, err
+				return restore, err
 			}
 			err = applyTransform(tfDir, hclBlocks, varFlags, ctx)
 			if err != nil {
-				return nil, err
+				return restore, err
 			}
 		}
 	}
@@ -109,7 +113,17 @@ func transform(recursive bool, ctx context.Context) ([]func(), error) {
 	return restore, nil
 }
 
-func applyTransform(m *pkg.TerraformModuleRef, hclBlocks []*golden.HclBlock, varFlags []golden.CliFlagAssignedVariables, ctx context.Context) error {
+func runRestoreCallbacks(restores []func() error) error {
+	var restoreErrors []error
+	for i := len(restores) - 1; i >= 0; i-- {
+		if err := restores[i](); err != nil {
+			restoreErrors = append(restoreErrors, err)
+		}
+	}
+	return errors.Join(restoreErrors...)
+}
+
+func applyTransform(m *pkg.TerraformModuleRef, hclBlocks []*hclengine.HclBlock, varFlags []hclengine.CliFlagAssignedVariables, ctx context.Context) error {
 	cfg, err := pkg.NewMetaProgrammingTFConfig(m, &cf.tfDir, hclBlocks, varFlags, ctx)
 	if err != nil {
 		return err

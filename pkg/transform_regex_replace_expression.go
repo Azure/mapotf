@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/hashicorp/go-multierror"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
@@ -14,7 +14,7 @@ import (
 var _ Transform = &RegexReplaceExpressionTransform{}
 
 type RegexReplaceExpressionTransform struct {
-	*golden.BaseBlock
+	*hclengine.BaseBlock
 	*BaseTransform
 	Regex       string `hcl:"regex" validate:"required"`
 	Replacement string `hcl:"replacement"`

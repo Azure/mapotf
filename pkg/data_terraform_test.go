@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg"
 	filesystem "github.com/Azure/mapotf/pkg/fs"
 	"github.com/hashicorp/hcl/v2/hclwrite"
@@ -35,7 +35,7 @@ func TestTerraformData_BlockMptfInfo(t *testing.T) {
 	require.NoError(t, err)
 
 	data := &pkg.TerraformData{
-		BaseBlock:         golden.NewBaseBlock(cfg, nil),
+		BaseBlock:         hclengine.NewBaseBlock(cfg, nil),
 		RequiredProviders: map[string]pkg.RequiredProvider{"stale": {}},
 	}
 
@@ -220,7 +220,7 @@ func TestTerraformData_RequiredProviders(t *testing.T) {
 			require.NoError(t, err)
 
 			data := &pkg.TerraformData{
-				BaseBlock: golden.NewBaseBlock(cfg, nil),
+				BaseBlock: hclengine.NewBaseBlock(cfg, nil),
 			}
 
 			err = data.ExecuteDuringPlan()
@@ -232,7 +232,7 @@ func TestTerraformData_RequiredProviders(t *testing.T) {
 			require.Equal(t, c.wantedTerraformVersion, data.RequiredVersion)
 			require.Equal(t, c.wantedRequiredProviders, data.RequiredProviders)
 
-			exported := golden.Values([]*pkg.TerraformData{data}).GetAttr("terraform").GetAttr("")
+			exported := hclengine.Values([]*pkg.TerraformData{data}).GetAttr("terraform").GetAttr("")
 			require.Equal(t, data.Id(), exported.GetAttr("id").AsString())
 			providers := exported.GetAttr("required_providers")
 			require.True(t, providers.Type().Equals(cty.Map(cty.Object(map[string]cty.Type{

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/Azure/golden"
+	"github.com/Azure/mapotf/internal/hclengine"
 	"github.com/Azure/mapotf/pkg"
 	filesystem "github.com/Azure/mapotf/pkg/fs"
 	"github.com/Azure/mapotf/pkg/terraform"
@@ -85,7 +85,7 @@ data "fake_data" that {
 
 			// Use the config to create a DataSourceData object
 			data := &pkg.DataSourceData{
-				BaseBlock:      golden.NewBaseBlock(cfg, nil),
+				BaseBlock:      hclengine.NewBaseBlock(cfg, nil),
 				DataSourceType: "fake_data",
 				UseCount:       c.useCount,
 				UseForEach:     c.useForEach,
@@ -94,7 +94,7 @@ data "fake_data" that {
 			err = data.ExecuteDuringPlan()
 			require.NoError(t, err)
 
-			result := golden.Value(data)
+			result := hclengine.Value(data)
 
 			expected := map[string]cty.Value{
 				"data_source_type": cty.StringVal("fake_data"),
@@ -121,7 +121,7 @@ func TestDataSourceData_CustomizedToStringShouldContainsAllFields(t *testing.T) 
 	require.NoError(t, err)
 
 	data := &pkg.DataSourceData{
-		BaseBlock:      golden.NewBaseBlock(cfg, nil),
+		BaseBlock:      hclengine.NewBaseBlock(cfg, nil),
 		DataSourceType: "fake_data",
 		UseCount:       false,
 		UseForEach:     false,
@@ -164,7 +164,7 @@ data "azurerm_public_ip" "pip" {
 	require.NoError(t, err)
 
 	data := &pkg.DataSourceData{
-		BaseBlock: golden.NewBaseBlock(cfg, nil),
+		BaseBlock: hclengine.NewBaseBlock(cfg, nil),
 	}
 
 	err = data.ExecuteDuringPlan()
